@@ -30,16 +30,35 @@ jobs:
           unzip -o "$ZIP_FILE"
 
       - name: Ambiente
-        run: echo "PS3DEV=$PS3DEV PSL1GHT=$PSL1GHT"
+        run: |
+          echo "PS3DEV=$PS3DEV"
+          echo "PSL1GHT=$PSL1GHT"
 
       - name: Compilar
-        working-directory: buckshot_ps3
-        run: make pkg
+        run: |
+          echo "Procurando Makefile..."
 
-      - uses: actions/upload-artifact@v4
+          MAKEFILE="$(find . -type f -name Makefile -print -quit)"
+
+          if [ -z "$MAKEFILE" ]; then
+            echo "ERRO: Makefile não encontrado!"
+            find . -maxdepth 4 -type f
+            exit 1
+          fi
+
+          PROJECT_DIR="$(dirname "$MAKEFILE")"
+
+          echo "Projeto encontrado em: $PROJECT_DIR"
+
+          cd "$PROJECT_DIR"
+          make pkg
+
+      - name: Enviar arquivos PKG
+        uses: actions/upload-artifact@v4
         with:
           name: buckshot-ps3
           path: |
-            buckshot_ps3/*.pkg
-            buckshot_ps3/*.self
-            
+            **/*.pkg
+            **/*.self
+          if-no-files-found: error
+          
